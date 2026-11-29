@@ -3283,8 +3283,8 @@ test('Extractor 输入只含浅层语义提示，不暴露作用域、UUID 或�
   assertQianshiLifecycleGuidance(buildExtractorSystemPrompt('用户自定义偏好'));
   assert.doesNotMatch(buildHighFloorExtractorSystemPrompt(), /普通单楼 summary 通常以 200–300 字、3–5 句为目标/u);
   assert.match(call.systemPrompt, /summary、承诺与千事description保留原有知情范围/u);
-  assert.equal(EXTRACTOR_PROMPT_VERSION, 'qqj-v3-extractor-prompt-68');
-  assert.equal(EXTRACTOR_VERSION, 'qqj-v3-extractor-prompt-68/schema-3/semantic-compiler-37');
+  assert.equal(EXTRACTOR_PROMPT_VERSION, 'qqj-v3-extractor-prompt-69');
+  assert.equal(EXTRACTOR_VERSION, 'qqj-v3-extractor-prompt-69/schema-3/semantic-compiler-38');
   assert.equal(EXTRACTOR_RESPONSE_SCHEMA.properties.people.items.properties.aliases.maxItems, 20);
   assert.equal(EXTRACTOR_RESPONSE_SCHEMA.properties.people.items.properties.identityBrief.maxLength, 400);
   assert.match(EXTRACTOR_RESPONSE_SCHEMA.properties.people.items.properties.identityBrief.description, /identityBriefEvidence.*identityFacts/u);
@@ -11822,9 +11822,9 @@ test('显式重查空结果仍跳过聚合来源楼', async () => {
     initialChat: Array.from({ length: 10 }, (_, index) => [assistant(`聚合来源楼 ${index + 1}`),
       { ...user(`确认聚合来源楼 ${index + 1}`), send_date: `empty-aggregate-${index + 1}` }]).flat(),
     automation: { enabled: false, batchSize: 1 },
-    utility: options => JSON.parse(options.taskMessages[0].content).task === 'extractFloorSemantics'
-      ? { jsonData: { summary: '十楼聚合摘要。', qianshi: { events: [], order: [] } } }
-      : { jsonData: reviewedCsePacket(options) } });
+    utility: options => { const request = JSON.parse(options.taskMessages[0].content);
+      if (request.task === 'extractQianshiHistoryV1') return { jsonData: { floors: request.floors.map(floor => ({ floorKey: floor.floorKey, qianshi: { events: [], order: [] } })) } };
+      return request.task === 'extractFloorSemantics' ? { jsonData: { summary: '十楼聚合摘要。', qianshi: { events: [], order: [] } } } : { jsonData: reviewedCsePacket(options) }; } });
   await h.runtime.start();
   await h.runtime.startHistoricalRebuild({ aggregate: true });
   await waitFor(() => registeredGraphCaughtUp(h.runtime.getState()) && !h.runtime.getState().activeAutoMemory,
@@ -11840,6 +11840,15 @@ test('显式重查空结果仍跳过聚合来源楼', async () => {
   assert.equal(plan.apiCalls, 0);
   assert.equal(plan.aggregateSkippedFloors.length, 1, '锚点能识别到聚合空记录，但不会纳入重查');
   assert.equal(h.calls.length, callsBefore, '聚合保护只影响只读计划，不触发模型请求');
+  h.context.chat.push(assistant('独立新增楼'), { ...user('确认独立新增楼'), send_date: 'separate-history-floor' });
+  await h.runtime.refreshStatus();
+  const added = h.runtime.getState().floors.find(floor => floor.assistantSeq === 11);
+  assert.ok(added); await h.runtime.extractFloor(added.floorId, { analyzeState: false });
+  const mixedPlan = await h.runtime.prepareQianshiHistory({ includeEmptyFloors: true });
+  assert.equal(mixedPlan.aggregateSkippedFloors.length, 1); assert.equal(mixedPlan.modelFloors, 1);
+  const result = await h.runtime.startQianshiHistory(mixedPlan.planId);
+  assert.equal(result.savedCompleteFloors, 1); assert.equal(result.aggregateSkippedCount, 1);
+  assert.equal(result.outcomes.length, 1, '聚合楼没有被伪造成逐楼结果');
 });
 
 test('千事历史计划跳过已经 ready 的楼', async () => {
@@ -13330,7 +13339,7 @@ test('前文核对失败自动通知使用短提示并保留内部错误', async
   assert.match(failure.message, /目标楼或其依赖前文/);
   const notice = notices.find(value => value.text.includes('摘要提取失败'));
   assert.ok(notice, JSON.stringify(notices));
-  assert.match(notice.text, /摘要未保存，请重试该楼。/);
+  assert.match(notice.text, /资料依据已变化，本次操作未完成，请刷新状态后重试。/);
   assert.doesNotMatch(notice.text, /目标楼或其依赖前文|复制状态诊断/);
 });
 
@@ -13347,11 +13356,11 @@ test('前文核对准备阶段拒发请求的外层通知也给短提示且不�
   assert.equal(h.calls.length, 0, '准备阶段拒发，未调用模型');
   const state = h.runtime.getState();
   assert.equal(state.lastAutomationError.code, 'V3_MEMORY_PREFIX_CHANGED');
-  assert.equal(state.lastAutomationError.message, '摘要未保存，请重试该楼。');
-  assert.match(state.lastAutoMemory.message, /摘要未保存，请重试该楼。/);
+  assert.equal(state.lastAutomationError.message, '资料依据已变化，本次操作未完成，请刷新状态后重试。');
+  assert.match(state.lastAutoMemory.message, /资料依据已变化，本次操作未完成，请刷新状态后重试。/);
   const notice = notices.find(value => value.text.includes('千千结自动记忆未完成'));
   assert.ok(notice, JSON.stringify(notices));
-  assert.match(notice.text, /摘要未保存，请重试该楼。/);
+  assert.match(notice.text, /资料依据已变化，本次操作未完成，请刷新状态后重试。/);
   assert.doesNotMatch(notice.text, /复制状态诊断|目标楼或其依赖前文/);
   assert.doesNotMatch(notice.text, /点击继续/);
   const page = ui.flatten(ui.container).map(node => node.textContent).join('|');
@@ -19244,4 +19253,52 @@ test('摘要参与者：明确空名单清除已删除引用，省略名单仍�
   await h.runtime.editMemory(floor.floorId, { participantNames: [] });
   const saved = await h.store.readReachable({ mode: 'runtime' });
   assert.deepEqual(saved.floorMemories[0].participants, []);
+});
+
+test('临时人物语义随原摘要保存，揭名沿原实体并保留原称呼检索', async () => {
+  const initial = await direct({ summary: '戴斗笠的人递来地图。', people: [{ name: '戴斗笠的人', nameKind: 'temporary' }], actions: [{ actor: '戴斗笠的人', action: '递来地图' }] }, { content: '戴斗笠的人递来地图。' });
+  const original = initial.newEntities[0];
+  assert.equal(original.nameKind, 'temporary');
+  const revealed = await direct({ summary: '戴斗笠的人说自己叫青禾。', people: [{ name: '青禾', nameKind: 'named', sameAsEntityKey: 'catalog-1' }], actions: [{ actor: '青禾', action: '报出姓名' }] }, { entities: [original], content: '戴斗笠的人说自己叫青禾。', batchId: '44444444-4444-4444-8444-444444444444' });
+  assert.equal(revealed.memory.actions[0].actorEntityId, original.id);
+  const directory = buildEntityIdentityDirectory({ entities: [original, ...revealed.newEntities] });
+  assert.equal(directory.length, 1); assert.equal(directory[0].entityId, original.id);
+  assert.equal(directory[0].displayName, '青禾'); assert.equal(directory[0].nameKind, 'named');
+  assert.ok(directory[0].labels.includes('戴斗笠的人'));
+  const similar = await direct({ summary: '另一个戴斗笠的人到了。', people: [{ name: '另一个戴斗笠的人', nameKind: 'temporary' }] }, { entities: [original], content: '另一个戴斗笠的人到了。' });
+  assert.notEqual(similar.memory.participants[0].entityId, original.id);
+  for (const nameKind of [undefined, 'bad']) {
+    const old = await direct({ summary: '青禾递来地图。', people: [{ name: '青禾', ...(nameKind ? { nameKind } : {}) }] }, { content: '青禾递来地图。' });
+    assert.equal(old.newEntities[0].nameKind, undefined, '旧输出或无效可选标记保持未知');
+  }
+});
+
+test('稳定称谓揭名与自动档案同步显示，人工姓名保留且相同升级不重复落记录', async () => {
+ const first=await direct({summary:'师父点头。',people:[{name:'师父',nameKind:'stable'}]},{content:'师父点头。'}),original=first.newEntities[0];
+ const second=await direct({summary:'师父自报姓名为青禾。',people:[{name:'青禾',nameKind:'named',sameAsEntityKey:'catalog-1'}]},{content:'师父自报姓名为青禾。',entities:[original],batchId:'44444444-4444-4444-8444-444444444444'});
+ const entities=[original,...second.newEntities];
+ for(const [name,manualFields,expected] of [['师父',[],'青禾'],['师父',['name'],'师父'],['自己取的资料名',[],'自己取的资料名']]){
+  const entry=buildEntityIdentityDirectory({entities,identityProjection:{profilesByEntityId:{[original.id]:{name,manualFields}}}})[0];
+  assert.equal(entry.displayName,expected);assert.ok(entry.labels.includes('师父'));
+ }
+ const repeat=await direct({summary:'青禾点头。',people:[{name:'青禾',nameKind:'named',sameAsEntityKey:'catalog-1'}]},{content:'青禾点头。',entities,batchId:'55555555-5555-4555-8555-555555555555'});
+ assert.equal(repeat.newEntities.length,0);
+});
+
+test('临时岗位纯同名不跨楼合并，明示同人指针正常承接', async () => {
+ const first=await direct({summary:'保安打开门。',people:[{name:'保安',nameKind:'temporary'}]},{content:'保安打开门。'}),original=first.newEntities[0];
+ const second=await direct({summary:'保安关上门。',people:[{name:'保安',nameKind:'temporary'}]},{content:'保安关上门。',entities:[original],batchId:'44444444-4444-4444-8444-444444444444'});
+ assert.notEqual(second.memory.participants[0].entityId,original.id);
+ const same=await direct({summary:'同一个保安关上门。',people:[{name:'保安',nameKind:'temporary',sameAsEntityKey:'catalog-1'}]},{content:'同一个保安关上门。',entities:[original],batchId:'44444444-4444-4444-8444-444444444444'});
+ assert.equal(same.memory.participants[0].entityId,original.id);assert.equal(same.newEntities.length,0);
+});
+
+test('目录外姓名未在本楼正文或USER出现时不提前揭名，本楼USER明确姓名可承接', async () => {
+ const first=await direct({summary:'戴帽子的人点头。',people:[{name:'戴帽子的人',nameKind:'temporary'}]},{content:'戴帽子的人点头。'}),original=first.newEntities[0];
+ const response={summary:'他点头。',people:[{name:'青禾',nameKind:'named',sameAsEntityKey:'catalog-1'}]};
+ const noName=await direct(response,{content:'他点头。',entities:[original]});
+ assert.equal(noName.newEntities.length,0);assert.equal(buildEntityIdentityDirectory({entities:[original,...noName.newEntities]})[0].displayName,'戴帽子的人');
+ const sourceUserInputSnapshot={messages:[{messageIndex:0,swipeId:null,selectedSwipeIndex:null,content:'戴帽子的人名叫青禾。'}]};
+ const source=await direct(response,{content:'他点头。',entities:[original],sourceUserInputSnapshot});
+ assert.equal(buildEntityIdentityDirectory({entities:[original,...source.newEntities]})[0].displayName,'青禾');
 });
