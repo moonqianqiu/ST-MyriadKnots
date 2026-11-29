@@ -33,6 +33,7 @@
 | v1.3.1 | 11-21 | `98de638` | 2 冲突（预判全中）：manifest 键 `.362`、bundle 重建；帧清洗/空输入复票/纯 canonical 守卫直通，排除图块用例种子改 M0+extra（§2.1） | 4264/4263/0fail+1skip 全绿 |
 | v1.3.2 | 11-22 | `5dbc86f` | 3 冲突（预判全中）：manifest 键 `.367`、bundle 重建、troubleshooting 双保留；正文未识别/双丝网/千事统计/千窗修订直通，9 夹具种子改 M1 extra（§2.1） | 4296/4295/0fail+1skip |
 | v1.3.3 | 11-24 | `e921b9d` | 2 冲突（预判全中）：manifest 键 `.370`、bundle 重建；摘要人物群体原名/召回中断直通，15 新例按 M0 直通全绿（免 §2.1） | 4311/4310/0fail+1skip |
+| v1.3.4+v1.3.5 | 11-29 | `f1ad877` | 3 冲突（预判全中）：manifest 键 `.376`、bundle 重建、entry-load 夹具 M0+temporaryPeople 并解；跨发布复票/临时人物直通，v1.3.0 旧适配被上游吸收 | 4360/4357/2偶发ENOTEMPTY+1skip |
 
 ---
 
@@ -302,3 +303,13 @@ const sameMaterial = (left, right) => materiallySame(left, right, prepareMateria
 上游新增 15 例（`memory-participants.test.mjs` 3 例 + extractor「摘要参与者」6 例 + entry-load 重叠选材 3 类型×2 入口 6 例）**首次免 §2.1 种子适配**：夹具正文均为无包裹标签文本，本仓 M0 直通的 canonical 与上游宽松 keep 结果等价，全部直绿；无上游原生红，`fork-contracts` 无需改动。
 
 验证：生产入口+装配 **60/60**（+6 新例）；recall-local-guards 9/9；金样 43/43（跨仓 SHA-256 `a61361cb…` 一致）；等价对拍 vs `30a4a40` 144/144（上游未动 `recall-selector.js`，脚手架未改）；跨仓 settings-api 47/47；全量 **4311 项/4310 通过/0 失败/1 skip**——单轮即全绿，本轮未命中 TT `ENOTEMPTY` 偶发（基线见 merge-playbook §4）。
+
+## 17. v1.3.4+v1.3.5（2026-11-29，合并提交 `f1ad877`）
+
+上游三笔：`7c22583` v1.3.4 任务/召回/操作说明文案与状态名（help-guide 大改、`qianshiRejudge`/`qianshiHistory`/`deletingPerson` 阶段名、statusCopy 增 `excluded`/`archived`）；`f768600` v1.3.5 **同楼重 Roll/滑动/续写复用旧事回执**——`persistedReceiptValid` 撤 `pluginVersion` 与 `placeWorkspaceDependency` 校验（兼容的插件升级可沿用有效回执，伪造发布号仍被签名拒绝），人工变化注入头统一走新 `recall-text.js#manualCseChangePrefix`，新增 `nameKind: temporary|stable|named`（extractor prompt v69、`entity-identity` 增 `automaticNameEntityIds`、`people-workspace` 出场计数改按证据楼）与新模块 `src/ui/people-visibility.js`（千人/双丝网「更多人物」默认收起单楼临时人物，可展开/搜索后设重要，揭名沿原实体、人工姓名优先）；PR #14（`f6c7a3b`/`5c12db0`）TauriTavern 2.5 讯飞代理授权提示与取消授权识别。
+
+三处物理冲突（预判全中）：manifest（版本 `1.3.5`、键 `20261129.376-a78be2d9ba7bbb4d`——全史序列 …367〔本仓〕→370〔本仓〕→371→374→375 上游，接 `.375` 取 `.376`；主入口 SHA-256 `a78be2d9…`）；`dist/qqj-app.js` 重建（日志「写入 1 项，保留 1 项未变产物」，稳定分块 `qianchuang-static-yL4fQlU6.js` 与上游同名同 SHA）；`tests/production-entry-load.test.mjs` **本轮首次冲突**——单一 hunk 在 `readyFoundationRecords` 夹具块（上游新增 `temporaryPeople` 分支与本地 M0 适配同区），裁决＝保留本地五行 M0 注释与 `sanitizerOptions: () => ({})`、接上游 `temporaryPeople ?` 分支与 `manifest.version → 1.3.5`，手解后与上游全文件差异恰为本仓既有适配集（M0 夹具、回执重签、`keepTags:''` 种子、真实模块 define 代修）。
+
+§6 核验：14 个自动合并重叠文件（`CHANGELOG`/`troubleshooting`/`help-guide`/`inline-projection`/`people-profiles-view`/`v3-foundation-view`/`extractor`/`recall-runtime`/`recall-selector` + 5 个测试文件）行集合 md5 逐一相同；唯一例外 `tests/v3-recall.test.mjs` 归因为**上游吸收**——v1.3.0 本仓旧适配「约定→计划时间」断言，上游 v1.3.4 已把注入文案本身改为「计划时间：」，合并后该行与上游逐字一致，差异集合其余逐行相同（含 hunk 行号偏移）。上游改动而本仓未涉的文件（panel/qianshi-timeline/storage-management-view/vector-api 等 32 个）与上游逐字节一致。本仓三件套（见证 6 参、invalidate 三参 + `clearPersisted`、密封点活版本重对齐）经 md5 与重建 bundle 双重确认在位；上游撤版本校验与本仓重签正交（重签针对 root 推进后回执自洽），资产无退役。
+
+门禁：金样 43/43（跨仓 SHA-256 `a61361cb…` 一致）；生产入口+装配 **61/61**（+1 临时人物端到端例）；recall-local-guards 9/9；跨仓 settings-api 47/47；等价 **144/144 对 `757e5cc`**（本轮基准随上游 tip 切换——上游重构了人工变化前缀，对旧基线 `30a4a40` 会假红）；全量 **4360 项/4357 通过/2 失败/1 skip**，唯二红同属 Windows 临时目录清理 `ENOTEMPTY` 偶发家族（`tauri-backend` TT permanent deletion + entry-load 分包构建稳定性，单跑均 1/1 与 51/51 绿；偶发家族范围由 TT 一处扩为两处，归因见 merge-playbook §4）。上游新增 49 例（含 t.test 子例：跨发布复票 10 型、伪造票 7 型、人工变化 4 动作、临时人物 5 例等）在 M0 缺省下直绿，本轮免 §2.1 新增适配；`fork-contracts` 无需改动，上游未动自家 `AGENTS.md`。
