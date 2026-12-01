@@ -65,7 +65,12 @@ export function assertUpstreamMarkers(text, label) {
 // place-foundation/place-workspace/spatial-domain 自上游 v1.1.0 起被 recall-selector 导入，同上按需重写。
 // recall-text.js 自上游 v1.2.0 起被 recall-selector 导入（RECALL_KNOWLEDGE_GUIDANCE），同上按需重写。
 // cse-quantification.js 自上游 v1.3.0 起被 recall-selector 导入（量化 CSE 指引/字段），同上按需重写。
+// recall-selector.js 自上游 v1.3.6 起引入父级导入 '../settings.js'（normalizeRecallTokenLimit）；跨版本
+// 对比时旧树无此导入，按「存在才重写」把父级导入也绝对化到工作树 src/settings.js（纯模块，无宿主依赖）。
 export function absolutizeImports(text, sourceDir = resolve(REPO_ROOT, 'src', 'v3')) {
+  if (text.includes('\'../settings.js\'')) {
+    text = text.replace('\'../settings.js\'', `'${pathToFileURL(resolve(sourceDir, '..', 'settings.js')).href}'`);
+  }
   const siblings = ['recall-ranking.js', 'recall-source.js', 'vector-source.js', 'memory-exclusion.js',
     'place-foundation.js', 'place-workspace.js', 'spatial-domain.js', 'recall-text.js', 'cse-quantification.js'];
   return siblings.reduce((acc, name) => {
