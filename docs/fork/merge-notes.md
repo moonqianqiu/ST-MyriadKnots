@@ -34,6 +34,7 @@
 | v1.3.2 | 11-22 | `5dbc86f` | 3 冲突（预判全中）：manifest 键 `.367`、bundle 重建、troubleshooting 双保留；正文未识别/双丝网/千事统计/千窗修订直通，9 夹具种子改 M1 extra（§2.1） | 4296/4295/0fail+1skip |
 | v1.3.3 | 11-24 | `e921b9d` | 2 冲突（预判全中）：manifest 键 `.370`、bundle 重建；摘要人物群体原名/召回中断直通，15 新例按 M0 直通全绿（免 §2.1） | 4311/4310/0fail+1skip |
 | v1.3.4+v1.3.5 | 11-29 | `f1ad877` | 3 冲突（预判全中）：manifest 键 `.376`、bundle 重建、entry-load 夹具 M0+temporaryPeople 并解；跨发布复票/临时人物直通，v1.3.0 旧适配被上游吸收 | 4360/4357/2偶发ENOTEMPTY+1skip |
+| v1.3.6 | 12-01 | `44f2a59` | 2 冲突（预判全中）：manifest 键 `.384`、bundle 重建；召回上限/旧线背景/互动关系/用户上文直通（v34 选材重写，记忆化全保留），等价 144/144，2 新例 §2.1 | 4414/4412/1偶发ENOTEMPTY+1skip |
 
 ---
 
@@ -313,3 +314,17 @@ const sameMaterial = (left, right) => materiallySame(left, right, prepareMateria
 §6 核验：14 个自动合并重叠文件（`CHANGELOG`/`troubleshooting`/`help-guide`/`inline-projection`/`people-profiles-view`/`v3-foundation-view`/`extractor`/`recall-runtime`/`recall-selector` + 5 个测试文件）行集合 md5 逐一相同；唯一例外 `tests/v3-recall.test.mjs` 归因为**上游吸收**——v1.3.0 本仓旧适配「约定→计划时间」断言，上游 v1.3.4 已把注入文案本身改为「计划时间：」，合并后该行与上游逐字一致，差异集合其余逐行相同（含 hunk 行号偏移）。上游改动而本仓未涉的文件（panel/qianshi-timeline/storage-management-view/vector-api 等 32 个）与上游逐字节一致。本仓三件套（见证 6 参、invalidate 三参 + `clearPersisted`、密封点活版本重对齐）经 md5 与重建 bundle 双重确认在位；上游撤版本校验与本仓重签正交（重签针对 root 推进后回执自洽），资产无退役。
 
 门禁：金样 43/43（跨仓 SHA-256 `a61361cb…` 一致）；生产入口+装配 **61/61**（+1 临时人物端到端例）；recall-local-guards 9/9；跨仓 settings-api 47/47；等价 **144/144 对 `757e5cc`**（本轮基准随上游 tip 切换——上游重构了人工变化前缀，对旧基线 `30a4a40` 会假红）；全量 **4360 项/4357 通过/2 失败/1 skip**，唯二红同属 Windows 临时目录清理 `ENOTEMPTY` 偶发家族（`tauri-backend` TT permanent deletion + entry-load 分包构建稳定性，单跑均 1/1 与 51/51 绿；偶发家族范围由 TT 一处扩为两处，归因见 merge-playbook §4）。上游新增 49 例（含 t.test 子例：跨发布复票 10 型、伪造票 7 型、人工变化 4 动作、临时人物 5 例等）在 M0 缺省下直绿，本轮免 §2.1 新增适配；`fork-contracts` 无需改动，上游未动自家 `AGENTS.md`。
+
+## 18. v1.3.6（2026-12-01，合并提交 `44f2a59`）
+
+上游 `ecfce30` 单发布 v1.3.6，改动面为本仓历轮最大（38 文件、+10062/−8163，bundle 占大头），直接重写召回选材与运行时。能力：**召回上限可调**（`recallTokenLimit` 800–32000 token、默认 8000、全聊天共用；`settings.js` 新增 `normalizeRecallTokenLimit` + 默认值，`index.js` 接线，`recallBudget` 改动态上限，`recallReceiptSelectionLimits` 对 v34 返回上限 128000 字符/32000 token）；**旧线背景**（新增 `src/v3/recall-background.js#appendRecallBackground`，经 `recall-llm-selector.js` 在 `selectRecall` 后接线；`historySelectionContext` 增返 `floorMemories`，`selectedFloors[].backgroundRefs`/items `backgroundLineId`，余量补不同旧线起始与最后进展）；**互动关系优先**（`recall-selector` 新增 `distinctCseChanges` 折连续跨楼重复、`foregroundCseDirections` 双向近关系现态先入候选）；**用户上文补回**（`recall-runtime` 新增 `previousVisibleUserText`，`buildRecallQueryContext` 增 `previousUserText`，窄 core 时补可见清洗后的上一 USER 楼，隐藏/系统/清洗为空不向更旧补）；**时间推演改召回 API 独立请求**（`index.js` `generateTimeTask: taskRouter.generateRecallTask`、`waitForCurrentSummary`、`time-runtime` 独立预设）；另人物建档同批合并、千事整理同笔、TT 讯飞授权说明。`RECALL_STRATEGY_VERSION` **v32→v34**（全树策略白名单同步）。
+
+两处物理冲突（预判全中）：manifest（版本 `1.3.6`、键 **`20261201.384-d2a2161f09cb51a3`**——全史序列 …371〔v1.3.4〕→374〔v1.3.5〕→〔本仓 376〕→383〔v1.3.6 上游〕，接 `.383` 取 `.384`；主入口 SHA-256 `d2a2161f…`；稳定分块 `qianchuang-static-yL4fQlU6.js` 与上游同名同字节，未生成本地分叉）与 `dist/qqj-app.js`（Vite 8.2.2/Rolldown 重建，日志「写入 1 项，保留 1 项未变产物」，3,287,050 B）。`package.json` 无涉；其余 14 个重叠产权文件全部 3-way 自动合并。
+
+§6 核验（方法同 §16：合并前本地 delta 与合并后「本仓 vs 上游」差异行集合比对）：**14 个自动合并文件行集合 md5 逐一相同**——本轮无吸收例外、无静默吞并。逐点确认：`recall-runtime` 保 6 参 `captureCoreBodyWitness`（canonicalByRaw+userMessage）、密封点活版本重对齐块、`invalidate clearPersisted` 三件套，且策略常量已为 `continuity-v34`；`recall-selector` 保四项记忆化（`compactOf`/`stableKeyMemo`/`preparedMaterialMemo`/`entityDerivedCache`；`buildStorylinePlan` 上游未触碰）并接入上游 `distinctCseChanges`/`foregroundCseDirections`/导出 `relationTokens`；`settings` 保 M0 `sourceKeepTags:''`+`writeWrappers` 并接 `normalizeRecallTokenLimit`；`index` 保 `migrateSanitizerKeepTags` 并接 `recallTokenLimit`/`generateRecallTask`/`waitForCurrentSummary`；`historySelectionContext` 已返回 `floorMemories`（背景模块依赖）。产权文件清单与本轮前完全一致（58 文件），22 个上游独有改动文件与上游逐字节一致。
+
+**本轮新增 §2.1 适配一处（2 例）**：上游 v1.3.6 新「用户上文」用例（`runtime 窄core以同聊天前一有效USER补选材query…`、`runtime 前一USER按当前分支和隐藏边界读取…`）夹具以 `sanitizerOptions: () => ({ removeTags: 'noise' })` 期望其清洗器缺省把 `<noise>…</noise>` 整块丢弃；`removeTags` 非本仓清洗器真实选项（M0 直通仅剥标签壳、保留内文），等义 M1 `extraTags:'noise'`（连内容删、其余正文逐字保留）。已用本仓 `sanitizeMemoryContent` 实测：`{extraTags:'noise'}` 产出与上游断言逐字一致（`'我是自由摄影师,没有助手。'` / `''`），`{removeTags:'noise'}` 则残留内文。仅改夹具种子，清洗器与源码一字未动（fork-contracts §3.1 红线）。
+
+**工具跟进**：上游 v1.3.6 起 `recall-selector.js` 新增父级导入 `../settings.js`（`normalizeRecallTokenLimit`）；`tools/perf-audit/lib/recall-audit.mjs#absolutizeImports` 扩为「存在才重写」把 `'../settings.js'` 绝对化到工作树 `src/settings.js`（纯模块、无宿主依赖），否则等价脚手架加载 `ecfce30` selector 会 `ERR_MODULE_NOT_FOUND`。
+
+门禁：金样 43/43（跨仓 SHA-256 `a61361cb…` 一致）；生产入口+装配 **61/61**；recall-local-guards 9/9；跨仓 settings-api **48/48**（+1 上游新例）；等价 **144/144 对 `ecfce30`**（基准随上游 tip 切换——上游重写 `recall-selector`，对旧基线 `757e5cc` 会假红）；全量 **4414 项/4412 通过/1 skip**，唯一红为已知 Windows 临时目录清理 `ENOTEMPTY` 偶发（`tauri-backend` TT「写入期间读写互斥…并发CAS」例，单跑 1/1 绿，归因见 merge-playbook §4）。上游新增用例（召回上限、旧线背景、用户上文、互动关系、时间推演独立 API 等）除上述 2 例 §2.1 外，均在本仓 M0 缺省下直绿。上游未动自家 `AGENTS.md`，upstream-agent-contract 无新增条款。
