@@ -58,4 +58,4 @@ node tools/perf-audit/verify-equivalence.mjs <上游提交>                     
 - **分支** `main`；**上游基线** v1.3.7（提交 `eedb778`）；合并提交 `1b4f2b0`（2026-12-04）。
 - **产物**：manifest 版本 `1.3.7`，缓存键 `20261204.387-fe062e6452c8cc13`（主入口 SHA-256 `fe062e64…`；稳定分块 `qianchuang-static-yL4fQlU6.js` 未变）。
 - **测试基线**：全量 4433 项 / 4431 通过 / 1 偶发 ENOTEMPTY（单跑绿）/ 1 skip；等价 144/144（对 `eedb778`）；生产入口+装配 61/61；recall-local-guards 9/9；跨仓 `tests/settings-api.test.mjs` 48/48。默认隔离模式受沙箱 `spawn EPERM` 限制，进程内模式可运行；全量并行下临时目录清理偶发 `ENOTEMPTY`（本轮为 `production-entry-load`「分包构建逐文件保mtime…」用例一处，单跑绿，见 merge-playbook §4）。
-- **兄弟仓库**：`ST-SevenDaysCal` 同步至 v4.2.10moon（合并提交 `a83cf29`）；清洗器金样双仓 SHA-256 一致，改动须两边同改（见 fork-contracts §3.1 同步标记）。
+- **兄弟仓库**：`ST-SevenDaysCal` 同步至 v4.2.12moon（合并提交 `57b6df7`）；清洗器金样双仓 SHA-256 一致，改动须两边同改（见 fork-contracts §3.1 同步标记）。
