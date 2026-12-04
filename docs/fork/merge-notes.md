@@ -35,6 +35,7 @@
 | v1.3.3 | 11-24 | `e921b9d` | 2 冲突（预判全中）：manifest 键 `.370`、bundle 重建；摘要人物群体原名/召回中断直通，15 新例按 M0 直通全绿（免 §2.1） | 4311/4310/0fail+1skip |
 | v1.3.4+v1.3.5 | 11-29 | `f1ad877` | 3 冲突（预判全中）：manifest 键 `.376`、bundle 重建、entry-load 夹具 M0+temporaryPeople 并解；跨发布复票/临时人物直通，v1.3.0 旧适配被上游吸收 | 4360/4357/2偶发ENOTEMPTY+1skip |
 | v1.3.6 | 12-01 | `44f2a59` | 2 冲突（预判全中）：manifest 键 `.384`、bundle 重建；召回上限/旧线背景/互动关系/用户上文直通（v34 选材重写，记忆化全保留），等价 144/144，2 新例 §2.1 | 4414/4412/1偶发ENOTEMPTY+1skip |
+| v1.3.7 | 12-04 | `1b4f2b0` | 2 冲突（预判全中）：manifest 键 `.387`、bundle 重建；临时地点清理/摘要多钟点保存直通，§6 5/5，无 §2.1，工具无需改 | 4433/4431/1偶发ENOTEMPTY+1skip |
 
 ---
 
@@ -328,3 +329,15 @@ const sameMaterial = (left, right) => materiallySame(left, right, prepareMateria
 **工具跟进**：上游 v1.3.6 起 `recall-selector.js` 新增父级导入 `../settings.js`（`normalizeRecallTokenLimit`）；`tools/perf-audit/lib/recall-audit.mjs#absolutizeImports` 扩为「存在才重写」把 `'../settings.js'` 绝对化到工作树 `src/settings.js`（纯模块、无宿主依赖），否则等价脚手架加载 `ecfce30` selector 会 `ERR_MODULE_NOT_FOUND`。
 
 门禁：金样 43/43（跨仓 SHA-256 `a61361cb…` 一致）；生产入口+装配 **61/61**；recall-local-guards 9/9；跨仓 settings-api **48/48**（+1 上游新例）；等价 **144/144 对 `ecfce30`**（基准随上游 tip 切换——上游重写 `recall-selector`，对旧基线 `757e5cc` 会假红）；全量 **4414 项/4412 通过/1 skip**，唯一红为已知 Windows 临时目录清理 `ENOTEMPTY` 偶发（`tauri-backend` TT「写入期间读写互斥…并发CAS」例，单跑 1/1 绿，归因见 merge-playbook §4）。上游新增用例（召回上限、旧线背景、用户上文、互动关系、时间推演独立 API 等）除上述 2 例 §2.1 外，均在本仓 M0 缺省下直绿。上游未动自家 `AGENTS.md`，upstream-agent-contract 无新增条款。
+
+## 19. v1.3.7（2026-12-04，合并提交 `1b4f2b0`）
+
+上游 `eedb778` 单发布 v1.3.7（13 文件，bundle 占大头，源码约 +160/−35）。能力：**千窗整理清临时地点**——新增 `src/v3/place-pruning.js`（`PLACE_PRUNING_GUIDANCE` + `buildPlacePruningContext`），`place-workspace.js` 新增 `applyPlaceDeletions`、`memory-runtime.js` 接线（手动整理同笔批清 30 处、一次写入；保护人工空值/当前地点/必要父层/未知键/待办命中/同包合并端；跨对话清旧覆盖仅含已有有效记忆楼；初始化模式忽略 `placePrunes`）；`qianchuang-view.js` 按实际 `prunedCount` 反馈。**摘要多钟点仍保存**——`extractor.js` 将 `canonicalTime` 改为「正文推断有 text 才采用」，歧义无正文时间即置空，不再覆盖模型主线时间。
+
+两处物理冲突（预判全中）：manifest（版本 `1.3.7`、键 **`20261204.387-fe062e6452c8cc13`**——上游 `20261203.386`，接 `.386` 取 `.387`；主入口 SHA-256 `fe062e64…`；稳定分块 `qianchuang-static-yL4fQlU6.js` 与上游同名同字节）与 `dist/qqj-app.js`（Vite 重建，日志「写入 1 项，保留 1 项未变产物」，3,296,413 B）。其余 11 个上游改动文件全部 3-way 自动合并（`src/v3/extractor.js`、`src/v3/memory-runtime.js`、`src/v3/place-workspace.js`、`src/ui/qianchuang-view.js`、`tests/*` 等）。
+
+§6 核验（本地 delta 行集合 md5）：**5 个重叠产权文件全部 MATCH**——`CHANGELOG.md`、`src/v3/extractor.js`、`tests/production-entry-load.test.mjs`、`tests/qianchuang-view.test.mjs`、`tests/v3-extractor-memory.test.mjs`。关键点：上游只改 `canonicalTime` 赋值行，本地 `fallbackText` 重排与 `time.kind/precision` 去 referenceText 分支位于其后且行区不相交；上游「歧义无 text→置空」使首道 guard `!canonicalTime && chronology.length` 放行模型给出的主线时间，本地后续 fallback 仅在无模型 chronology 时触发（此时 referenceText 为空，结果等价），二者语义可组合。新例「正文开头有多个钟点时仍可保存楼层摘要」在本仓 delta 下直绿。
+
+本轮 **无 §2.1 适配**：v1.3.7 新增/改写用例均无 `<content>/<location>` 包裹或 `removeTags` 依赖，清洗器与夹具一字未动。工具无需跟进：v1.3.7 未触碰 `recall-selector.js`，`recall-audit.mjs#absolutizeImports` 既有的 `../settings.js` 处理继续生效。
+
+门禁：金样 43/43（跨仓 SHA-256 `a61361cb…` 一致）；生产入口+装配 61/61；recall-local-guards 9/9；跨仓 settings-api 48/48；等价 **144/144 对 `eedb778`**（基准随上游 tip 切换）。全量 **4433 项/4431 通过/1 skip**，唯一红为已知 Windows 临时目录清理 `ENOTEMPTY` 偶发（本轮 `production-entry-load`「分包构建逐文件保mtime…」例，单跑 1/1 绿，归因见 merge-playbook §4）。上游未动自家 `AGENTS.md`，upstream-agent-contract 无新增条款。

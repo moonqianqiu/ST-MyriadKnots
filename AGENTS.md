@@ -46,7 +46,7 @@ node --experimental-vm-modules --test tests/tag-sanitizer-golden.test.mjs tests/
 # 2) 生产构建与入口装配（校验 manifest 缓存键与 bundle SHA 吻合）
 node --experimental-vm-modules --test tests/production-entry-load.test.mjs tests/v3-wiring.test.mjs                  # 全绿（entry-load 当前 61 例）
 # 3) 全量
-npm test                                                                                                             # 当前 4414 例 / 4412 通过 / 1 偶发 ENOTEMPTY（单跑绿）/ 1 skip
+npm test                                                                                                             # 当前 4433 例 / 4431 通过 / 1 偶发 ENOTEMPTY（单跑绿）/ 1 skip
 # 4) 召回选择器等价
 node tools/perf-audit/verify-equivalence.mjs <上游提交>                                                               # 144/144 逐字节一致
 ```
@@ -55,7 +55,7 @@ node tools/perf-audit/verify-equivalence.mjs <上游提交>                     
 
 ## 当前状态（合并/发布后原地更新本节，旧值删除不保留）
 
-- **分支** `main`；**上游基线** v1.3.6（提交 `ecfce30`）；合并提交 `44f2a59`（2026-12-01）。
-- **产物**：manifest 版本 `1.3.6`，缓存键 `20261201.384-d2a2161f09cb51a3`（主入口 SHA-256 `d2a2161f…`；稳定分块 `qianchuang-static-yL4fQlU6.js` 未变）。
-- **测试基线**：全量 4414 项 / 4412 通过 / 1 偶发 ENOTEMPTY（单跑绿）/ 1 skip；等价 144/144（对 `ecfce30`）；生产入口+装配 61/61；recall-local-guards 9/9；跨仓 `tests/settings-api.test.mjs` 48/48。默认隔离模式受沙箱 `spawn EPERM` 限制，进程内模式可运行；全量并行下临时目录清理偶发 `ENOTEMPTY`（本轮为 `tauri-backend` TT 用例一处，单跑绿，见 merge-playbook §4）。
+- **分支** `main`；**上游基线** v1.3.7（提交 `eedb778`）；合并提交 `1b4f2b0`（2026-12-04）。
+- **产物**：manifest 版本 `1.3.7`，缓存键 `20261204.387-fe062e6452c8cc13`（主入口 SHA-256 `fe062e64…`；稳定分块 `qianchuang-static-yL4fQlU6.js` 未变）。
+- **测试基线**：全量 4433 项 / 4431 通过 / 1 偶发 ENOTEMPTY（单跑绿）/ 1 skip；等价 144/144（对 `eedb778`）；生产入口+装配 61/61；recall-local-guards 9/9；跨仓 `tests/settings-api.test.mjs` 48/48。默认隔离模式受沙箱 `spawn EPERM` 限制，进程内模式可运行；全量并行下临时目录清理偶发 `ENOTEMPTY`（本轮为 `production-entry-load`「分包构建逐文件保mtime…」用例一处，单跑绿，见 merge-playbook §4）。
 - **兄弟仓库**：`ST-SevenDaysCal` 同步至 v4.2.10moon（合并提交 `a83cf29`）；清洗器金样双仓 SHA-256 一致，改动须两边同改（见 fork-contracts §3.1 同步标记）。
